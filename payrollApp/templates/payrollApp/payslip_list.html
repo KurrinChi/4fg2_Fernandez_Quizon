@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Payslips{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/payrollApp/style.css' %}" />
+{% endblock %}
+{% block content %}
+  <div class="payslips-container">
+    <div class="payslips-header">
+      <h1>Payslips</h1>
+      <div class="view-toggle">
+        <button class="toggle-btn active" data-view="list" title="List View">
+          <i class="fas fa-list"></i>
+        </button>
+        <button class="toggle-btn" data-view="grid" title="Grid View">
+          <i class="fas fa-th"></i>
+        </button>
+      </div>
+    </div>
+    
+    {% if grouped %}
+      <!-- List View -->
+      <div id="listView" class="view-content active">
+        {% for employee, slips in grouped %}
+          <div class="employee-payslips-group">
+            <h2>
+              {{ employee.first_name }} {{ employee.last_name }}
+              <span class="employee-id-badge">{{ employee.employee_id }}</span>
+            </h2>
+            
+            {% if slips %}
+              <ul class="payslips-list">
+                {% for p in slips %}
+                  <li class="payslip-item">
+                    <a href="{% url 'payrollApp:payslip_detail' p.pk %}">
+                      <span class="payslip-period">
+                        {{ p.period.start_date|date:"M d, Y" }} → {{ p.period.end_date|date:"M d, Y" }}
+                      </span>
+                      <span class="payslip-net-pay">${{ p.net_pay|floatformat:2 }}</span>
+                    </a>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p style="color: #999; margin-top: 1rem;">No payslips available for this employee.</p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Grid View -->
+      <div id="gridView" class="view-content">
+        <div class="payslips-grid">
+          {% for employee, slips in grouped %}
+            {% for p in slips %}
+              <div class="payslip-card">
+                <div class="card-header">
+                  <div class="card-avatar">{{ employee.first_name|first }}{{ employee.last_name|first }}</div>
+                  <div class="card-title-section">
+                    <div class="card-employee-name">{{ employee.first_name }} {{ employee.last_name }}</div>
+                    <div class="card-employee-id">{{ employee.employee_id }}</div>
+                  </div>
+                </div>
+                
+                <div class="card-period">
+                  <span class="period-label">Period</span>
+                  <span class="period-date">{{ p.period.start_date|date:"M d, Y" }} - {{ p.period.end_date|date:"M d, Y" }}</span>
+                </div>
+
+                <div class="card-items">
+                  {% for line in p.payslipline_set.all %}
+                    <div class="item-row">
+                      <span class="item-name">{{ line.description }}</span>
+                      <span class="item-amount {% if line.amount >= 0 %}positive{% else %}negative{% endif %}">
+                        ${{ line.amount|floatformat:2 }}
+                      </span>
+                    </div>
+                  {% endfor %}
+                </div>
+
+                <div class="card-total">
+                  <span>Net Pay</span>
+                  <span class="total-amount">${{ p.net_pay|floatformat:2 }}</span>
+                </div>
+
+                <div class="card-footer">
+                  <a href="{% url 'payrollApp:payslip_detail' p.pk %}" class="card-link">View Details</a>
+                </div>
+              </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <div class="no-payslips">
+        <p>No payslips found.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+    const toggleBtns = document.querySelectorAll('.toggle-btn');
+    const listView = document.getElementById('listView');
+    const gridView = document.getElementById('gridView');
+
+    toggleBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        toggleBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        if (btn.dataset.view === 'list') {
+          listView.classList.add('active');
+          gridView.classList.remove('active');
+          localStorage.setItem('payslip-view', 'list');
+        } else {
+          gridView.classList.add('active');
+          listView.classList.remove('active');
+          localStorage.setItem('payslip-view', 'grid');
+        }
+      });
+    });
+
+    // Restore saved view preference
+    const savedView = localStorage.getItem('payslip-view') || 'list';
+    if (savedView === 'grid') {
+      document.querySelector('[data-view="grid"]').click();
+    }
+  </script>
+{% endblock %}

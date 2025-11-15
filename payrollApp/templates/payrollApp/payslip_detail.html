@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Payslip {{ payslip.pk }}{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/payrollApp/style.css' %}" />
+{% endblock %}
+{% block content %}
+  <div class="payslip-detail-container">
+    <h1>Payslip Details</h1>
+    
+    <!-- Header Section -->
+    <div class="payslip-header">
+      <div class="payslip-header-section">
+        <h3>Employee Information</h3>
+        <div class="payslip-info">
+          <div class="payslip-info-row">
+            <span class="payslip-info-label">ID:</span>
+            <span class="payslip-info-value">{{ employee.employee_id }}</span>
+          </div>
+          <div class="payslip-info-row">
+            <span class="payslip-info-label">Name:</span>
+            <span class="payslip-info-value">{{ employee.first_name }} {{ employee.last_name }}</span>
+          </div>
+          <div class="payslip-info-row">
+            <span class="payslip-info-label">Department:</span>
+            <span class="payslip-info-value">{{ employee.department.name }}</span>
+          </div>
+          <div class="payslip-info-row">
+            <span class="payslip-info-label">Position:</span>
+            <span class="payslip-info-value">{{ employee.position.title }}</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="payslip-header-section">
+        <h3>Period Information</h3>
+        <div class="payslip-info">
+          <div class="payslip-info-row">
+            <span class="payslip-info-label">Start Date:</span>
+            <span class="payslip-info-value">{{ payslip.payroll_run.period.start_date|date:"F d, Y" }}</span>
+          </div>
+          <div class="payslip-info-row">
+            <span class="payslip-info-label">End Date:</span>
+            <span class="payslip-info-value">{{ payslip.payroll_run.period.end_date|date:"F d, Y" }}</span>
+          </div>
+          <div class="payslip-info-row">
+            <span class="payslip-info-label">Run Date:</span>
+            <span class="payslip-info-value">{{ payslip.payroll_run.run_date|date:"F d, Y" }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Payslip Lines Section -->
+    <div class="payslip-lines-section">
+      <h3>Payslip Details</h3>
+      <table class="payslip-lines-table">
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th style="text-align: right;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in payslip.payslipline_set.all %}
+            <tr>
+              <td>{{ line.description }}</td>
+              <td style="text-align: right;">
+                <span class="{% if line.amount >= 0 %}amount-positive{% else %}amount-negative{% endif %}">
+                  ${{ line.amount|floatformat:2 }}
+                </span>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="2" style="text-align: center; color: #999;">No items in this payslip</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Summary Section -->
+    <div class="payslip-summary">
+      <div class="summary-item gross">
+        <div class="summary-label">Gross Earnings</div>
+        <div class="summary-value">
+          ${{ payslip.payslipline_set.filter|sum:0|default:0 }}
+        </div>
+      </div>
+      
+      <div class="summary-item deductions">
+        <div class="summary-label">Total Deductions</div>
+        <div class="summary-value">
+          ${{ payslip.payslipline_set.filter|sum:0|default:0 }}
+        </div>
+      </div>
+      
+      <div class="summary-item net">
+        <div class="summary-label">Net Pay</div>
+        <div class="summary-value">
+          ${{ payslip.net_pay|floatformat:2 }}
+        </div>
+      </div>
+    </div>
+    
+    <!-- Back Button -->
+    <div style="margin-top: 2rem;">
+      <a href="{% url 'payrollApp:payslip_list' %}" class="btn">Back to Payslips</a>
+    </div>
+  </div>
+{% endblock %}
